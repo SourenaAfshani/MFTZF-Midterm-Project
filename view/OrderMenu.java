@@ -11,7 +11,7 @@ import java.util.Scanner;
 public class OrderMenu {
     Scanner input= new Scanner(System.in);
     CustomerService cs=new CustomerService();
-    ProductService ps=new ProductService();
+    private ProductService ps;
     OrderService os=new OrderService(cs,ps);
     public void run(){
         OrderMenu:

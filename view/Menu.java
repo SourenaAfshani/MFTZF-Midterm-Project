@@ -58,7 +58,7 @@ public class Menu {
     }
 
     private void productMenu() {
-        ProductMenu productMenu = new ProductMenu();
+        ProductMenu productMenu = new ProductMenu(productService);
         productMenu.run();
     }
 }
