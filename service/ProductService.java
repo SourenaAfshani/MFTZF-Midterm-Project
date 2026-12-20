@@ -1,4 +1,6 @@
 package service;
+import config.DatabaseConnection;
+import dao.ProductDao;
 import exception.DuplicateIdException;
 import exception.InsufficientStockException;
 import exception.ProductNotFoundException;
@@ -13,12 +15,23 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.Reader;
 import java.io.IOException;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 import model.Product;
 
 public class ProductService implements ProductServiceImpl{
+   private final ProductDao productDao;
+
+    public ProductService(ProductDao productDao) {
+        this.productDao = productDao;
+    }
     @Override
-    public Product[] ShowAllProducts() {
+    public List<Product> ShowAllProducts() {
+
+        List<Product> prdArray = new ArrayList<>();
+
         try (
                 Reader reader = new FileReader("src/data/products.csv");
                 CSVParser parser = CSVFormat.DEFAULT.builder()
@@ -27,37 +40,47 @@ public class ProductService implements ProductServiceImpl{
                         .get()
                         .parse(reader)
         ) {
-            CSVRecord[] records = parser.getRecords().toArray(new CSVRecord[0]);
-            if (records.length==0){
-                throw new ProductNotFoundException("هنوز کالایی ثبت نشده است.");
+
+            for (CSVRecord record : parser) {
+
+                int id = Integer.parseInt(record.get("id"));
+                String name = record.get("name");
+                String category = record.get("category");
+                double price = Double.parseDouble(record.get("price"));
+                int quantity = Integer.parseInt(record.get("quantity"));
+
+                Product prc = new Product(id, name, category, price, quantity);
+
+                prdArray.add(prc);
             }
-            Product[] prdArray=new Product[records.length];
-            int index=0;
-            for(int i=0;i<records.length;i++){
-                CSVRecord record = records[i];
-                int id=Integer.parseInt(record.get("id"));
-                String name=record.get("name");
-                String category=record.get("category");
-                double price=Double.parseDouble(record.get("price"));
-                int quantity=Integer.parseInt(record.get("quantity"));
-                Product Prc=new Product(id,name,category,price,quantity);
-                prdArray[index]=Prc;
-                index++;
 
+            if (!prdArray.isEmpty()) {
+                return prdArray;
             }
-            return prdArray;
 
-
-        }
-        catch (IOException e) {
+        } catch (IOException e) {
             e.printStackTrace();
-            return null;
         }
 
+        try {
+            prdArray = productDao.ShowAllProducts();
+
+            if (prdArray != null && !prdArray.isEmpty()) {
+                return prdArray;
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("خطا در دریافت محصولات از دیتابیس", e);
+        }
+
+        throw new ProductNotFoundException("هنوز کالایی ثبت نشده است.");
     }
 
+
     @Override
-    public Product  FindProductById(int id) {
+
+    public Product FindProductById(int id) throws  ProductNotFoundException {
+
         try (
                 Reader reader = new FileReader("src/data/products.csv");
                 CSVParser parser = CSVFormat.DEFAULT.builder()
@@ -66,35 +89,44 @@ public class ProductService implements ProductServiceImpl{
                         .get()
                         .parse(reader)
         ) {
-            CSVRecord[] records = parser.getRecords().toArray(new CSVRecord[0]);
-            Product Pr=null;
-            for(int i=0;i<records.length;i++){
-                CSVRecord record = records[i];
-                int ID=Integer.parseInt(record.get("id"));
-                if(ID==id){
-                    String name=record.get("name");
-                    String category=record.get("category");
-                    double price=Double.parseDouble(record.get("price"));
-                    int quantity=Integer.parseInt(record.get("quantity"));
-                    Pr=new Product(id,name,category,price,quantity);
-                    break;
+
+            for (CSVRecord record : parser) {
+
+                int ID = Integer.parseInt(record.get("id"));
+
+                if (ID == id) {
+
+                    String name = record.get("name");
+                    String category = record.get("category");
+                    double price = Double.parseDouble(record.get("price"));
+                    int quantity = Integer.parseInt(record.get("quantity"));
+
+                    return new Product(id, name, category, price, quantity);
                 }
-
             }
-            if(Pr==null){
-                throw new ProductNotFoundException("هیچ کالایی با این ایدی پیدا نشد");
-            }
-            return Pr;
 
-        }
-        catch (IOException e) {
+        } catch (IOException e) {
             e.printStackTrace();
-            return null;
         }
+        Product product=null;
+        try {
+            product = productDao.FindProductById(id);
+        }catch (SQLException s){
+            s.printStackTrace();
+        }
+
+        if (product != null) {
+            return product;
+        }
+
+        throw new ProductNotFoundException(
+                "هیچ کالایی با این آیدی پیدا نشد"
+        );
     }
 
+
     @Override
-    public void addProduct(Product pr) {
+    public void addProduct(Product pr)  {
         try(FileWriter writer=new FileWriter("src/data/products.csv",true);
             CSVPrinter printer=new CSVPrinter(writer,CSVFormat.DEFAULT)
         ){
@@ -110,11 +142,10 @@ public class ProductService implements ProductServiceImpl{
             } catch (ProductNotFoundException e) {
             }
             printer.printRecord(id,name,category,price,quantity);
-        }catch(IOException e){
-            throw new RuntimeException("خطا در ذخیره فایل", e);
-
+            productDao.addProduct(pr);
+        }catch(IOException | SQLException e){
+            throw new RuntimeException("خطا در ذخیره ", e);
         }
-
     }
 
     @Override
@@ -235,11 +266,11 @@ public class ProductService implements ProductServiceImpl{
         editProduct(newProduct);
     }
     public Product[] ShowLowStockProducts(){
-        Product[] products=ShowAllProducts();
-        Product[] LowStockProducts=new Product[products.length];
+        List<Product> products=ShowAllProducts();
+        Product[] LowStockProducts=new Product[products.size()];
         int index=0;
-        for(int i=0;i<products.length;i++){
-            Product prc=products[i];
+        for(int i=0;i<products.size();i++){
+            Product prc=products.get(i);
             if(prc.getQuantity()<5){
                 LowStockProducts[index]=prc;
                 index++;
@@ -250,11 +281,11 @@ public class ProductService implements ProductServiceImpl{
 
     }
     public Product[] ShowOutOfStockProducts(){
-        Product[] products=ShowAllProducts();
-        Product[] OutOfStockProducts=new Product[products.length];
+        List<Product> products=ShowAllProducts();
+        Product[] OutOfStockProducts=new Product[products.size()];
         int index=0;
-        for(int i=0;i<products.length;i++){
-            Product prc=products[i];
+        for(int i=0;i<products.size();i++){
+            Product prc=products.get(i);
             if(prc.getQuantity()==0){
                 OutOfStockProducts[index]=prc;
                 index++;
