@@ -4,11 +4,16 @@ import model.Product;
 import service.CustomerService;
 import service.ProductService;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class ProductMenu {
     Scanner input= new Scanner(System.in);
-    ProductService ps=new ProductService();
+    private ProductService ps;
+    public ProductMenu(ProductService ps){
+        this.ps=ps;
+    }
     public void run(){
         ProductMenu:
         while (true){
@@ -38,14 +43,14 @@ public class ProductMenu {
         }
     }
     private void ShowAllProducts(){
-        Product[] products=ps.ShowAllProducts();
-        for(int i=0;i< products.length;i++){
+        List<Product> products=ps.ShowAllProducts();
+        for(int i=0;i< products.size();i++){
             System.out.println(
-                    products[i].getId() + "  " +
-                            products[i].getName() + "  " +
-                            products[i].getCategory() + "  " +
-                            products[i].getPrice() + "  " +
-                            products[i].getQuantity()
+                    products.get(i).getId() + "  " +
+                            products.get(i).getName() + "  " +
+                            products.get(i).getCategory() + "  " +
+                            products.get(i).getPrice() + "  " +
+                            products.get(i).getQuantity()
             );
         }
     }

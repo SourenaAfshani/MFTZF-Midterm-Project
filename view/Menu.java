@@ -1,10 +1,18 @@
 package view;
 
+import config.DatabaseConnection;
+import dao.ProductDao;
+import service.ProductService;
+
 import java.util.Scanner;
 
 public class Menu {
 
     private final Scanner input = new Scanner(System.in);
+    private DatabaseConnection db;
+    ProductDao productDao = new ProductDao(db);
+    ProductService productService = new ProductService(productDao);
+
 
     public void run() {
         mainMenu:
