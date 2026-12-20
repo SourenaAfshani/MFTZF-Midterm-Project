@@ -3,8 +3,10 @@ package service;
 import model.OrderItem;
 import model.Product;
 
+import java.util.List;
+
 public interface ProductServiceImpl {
-    public Product[] ShowAllProducts();
+    public List<Product> ShowAllProducts();
     public Product  FindProductById(int id);
     public void addProduct(Product pr);
     public void removeProduct(Product pr);
