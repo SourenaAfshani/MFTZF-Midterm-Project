@@ -5,9 +5,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DatabaseConnection {
-    private static final String URL="jdbc:postgresql://localhost:5432/csvproject";
-    private static final String USERNAME="admin";
-    private static final String PASSWORD="425086";
+    private static final String URL="";
+    private static final String USERNAME="";
+    private static final String PASSWORD="";
 
     private Connection connection;
     public DatabaseConnection(){}
