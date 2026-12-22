@@ -9,9 +9,18 @@ import java.util.Scanner;
 public class Menu {
 
     private final Scanner input = new Scanner(System.in);
-    private DatabaseConnection db;
-    ProductDao productDao = new ProductDao(db);
-    ProductService productService = new ProductService(productDao);
+    private final DatabaseConnection db;
+    private final ProductDao productDao;
+    private final ProductService productService;
+
+    public Menu() {
+
+        db = new DatabaseConnection();
+
+        productDao = new ProductDao(db);
+
+        productService = new ProductService(productDao);
+    }
 
 
     public void run() {
