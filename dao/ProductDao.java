@@ -14,7 +14,7 @@ public class ProductDao {
         this.database = database;
     }
     public boolean addProduct(Product pr) throws SQLException {
-        String Query="insert into product(productname,category,price,quantity) values (?,?,?,?)";
+        String Query="insert into products(productname,category,price,quantity) values (?,?,?,?)";
         Connection connection=database.getConnection();
         try(PreparedStatement ps=connection.prepareStatement(Query)){
             ps.setString(1,pr.getName());
@@ -26,25 +26,24 @@ public class ProductDao {
         }
 
     }
-    public Product FindProductById(int id)throws SQLException{
-        String Query="select * from product where id=?";
-        Connection connection=database.getConnection();
-        try(PreparedStatement ps=connection.prepareStatement(Query);
-            ResultSet rs=ps.executeQuery()){
-            ps.setInt(1,id);
-            if(rs!=null){
-                return mapRow(rs);
-            }
-            else{
+    public Product FindProductById(int id) throws SQLException {
+        String Query = "select * from products where id=?";
+        Connection connection = database.getConnection();
+        try (PreparedStatement ps = connection.prepareStatement(Query)) {
+            ps.setInt(1, id);
+            // اینجا توی ترای وید ریسورس اولیه ریزالت ست رو نمیزاریم چون اول باید کویری مقدار دهی بشه
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return mapRow(rs);
+                }
+
                 return null;
             }
-
-
         }
-
     }
     public List<Product> ShowAllProducts() throws SQLException{
-        String Query="select * from product ";
+        String Query="select * from products ";
         List<Product> products=new ArrayList<>();
         Connection connection=database.getConnection();
         try(Statement st=connection.prepareStatement(Query);
