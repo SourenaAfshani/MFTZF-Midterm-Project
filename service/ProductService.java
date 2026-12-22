@@ -18,6 +18,9 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import model.Product;
 
@@ -27,13 +30,30 @@ public class ProductService implements ProductServiceImpl{
     public ProductService(ProductDao productDao) {
         this.productDao = productDao;
     }
+    private static final Path DATA_DIR = Paths.get("data");
+
+    private static final Path PRODUCT_FILE = DATA_DIR.resolve("products.csv");
+
+    private void initializeProductFile() throws IOException {
+
+        Files.createDirectories(DATA_DIR);
+
+        if (Files.notExists(PRODUCT_FILE)) {
+            Files.createFile(PRODUCT_FILE);
+
+            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile())) {
+
+                writer.write("id,name,category,price,quantity\n");
+            }
+        }
+    }
     @Override
     public List<Product> ShowAllProducts() {
 
         List<Product> prdArray = new ArrayList<>();
 
         try (
-                Reader reader = new FileReader("src/data/products.csv");
+                Reader reader = new FileReader("MFTZF-Midterm-Project/data/products.csv");
                 CSVParser parser = CSVFormat.DEFAULT.builder()
                         .setHeader()
                         .setSkipHeaderRecord(true)
@@ -82,7 +102,7 @@ public class ProductService implements ProductServiceImpl{
     public Product FindProductById(int id) throws  ProductNotFoundException {
 
         try (
-                Reader reader = new FileReader("src/data/products.csv");
+                Reader reader = new FileReader("MFTZF-Midterm-Project/data/products.csv");
                 CSVParser parser = CSVFormat.DEFAULT.builder()
                         .setHeader()
                         .setSkipHeaderRecord(true)
@@ -126,25 +146,38 @@ public class ProductService implements ProductServiceImpl{
 
 
     @Override
-    public void addProduct(Product pr)  {
-        try(FileWriter writer=new FileWriter("src/data/products.csv",true);
-            CSVPrinter printer=new CSVPrinter(writer,CSVFormat.DEFAULT)
-        ){
-            int id=pr.getId();
-            String name=pr.getName();
-            String category=pr.getCategory();
-            double price=pr.getPrice();
-            int quantity=pr.getQuantity();
-            try {
-                FindProductById(id);
+    public void addProduct(Product pr) {
 
-                throw new DuplicateIdException("این ایدی قبلا در فایل ذخیره شده است");
-            } catch (ProductNotFoundException e) {
+        try {
+
+            initializeProductFile();
+
+            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile(), true);
+
+                    CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)) {
+
+                try {
+                    FindProductById(pr.getId());
+
+                    throw new DuplicateIdException("این آیدی قبلاً در فایل ذخیره شده است");
+
+                } catch (ProductNotFoundException e) {
+                }
+
+                printer.printRecord(
+                        pr.getId(),
+                        pr.getName(),
+                        pr.getCategory(),
+                        pr.getPrice(),
+                        pr.getQuantity()
+                );
             }
-            printer.printRecord(id,name,category,price,quantity);
+
             productDao.addProduct(pr);
-        }catch(IOException | SQLException e){
-            throw new RuntimeException("خطا در ذخیره ", e);
+
+        } catch (IOException | SQLException e) {
+
+            throw new RuntimeException("خطا در ذخیره محصول", e);
         }
     }
 
@@ -156,7 +189,7 @@ public class ProductService implements ProductServiceImpl{
         FindProductById(pr.getId());
 
         try (
-                Reader reader = new FileReader("src/data/products.csv");
+                Reader reader = new FileReader("MFTZF-Midterm-Project/data/products.csv");
                 CSVParser parser = CSVFormat.DEFAULT.builder()
                         .setHeader()
                         .setSkipHeaderRecord(true)
@@ -180,7 +213,7 @@ public class ProductService implements ProductServiceImpl{
             throw new RuntimeException("خطا در خواندن",e);
 
         }
-        try(FileWriter writer=new FileWriter("src/data/products.csv");
+        try(FileWriter writer=new FileWriter("MFTZF-Midterm-Project/data/products.csv");
             CSVPrinter printer=new CSVPrinter(writer,CSVFormat.DEFAULT)){
             printer.printRecord("id","name","category","price","quantity");
             for(int j=0;j<index;j++){
@@ -204,7 +237,7 @@ public class ProductService implements ProductServiceImpl{
         CSVRecord[] records;
 
         try (
-                Reader reader = new FileReader("src/data/products.csv");
+                Reader reader = new FileReader("MFTZF-Midterm-Project/data/products.csv");
                 CSVParser parser = CSVFormat.DEFAULT.builder()
                         .setHeader()
                         .setSkipHeaderRecord(true)
@@ -218,7 +251,7 @@ public class ProductService implements ProductServiceImpl{
         }
 
         try (
-                FileWriter writer = new FileWriter("src/data/products.csv");
+                FileWriter writer = new FileWriter("MFTZF-Midterm-Project/data/products.csv");
                 CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)
         ) {
             printer.printRecord("id", "name", "category", "price", "quantity");
