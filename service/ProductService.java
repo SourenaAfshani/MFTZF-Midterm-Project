@@ -52,50 +52,50 @@ public class ProductService implements ProductServiceImpl{
 
         List<Product> prdArray = new ArrayList<>();
 
-        try (
-                Reader reader = new FileReader("MFTZF-Midterm-Project/data/products.csv");
-                CSVParser parser = CSVFormat.DEFAULT.builder()
-                        .setHeader()
-                        .setSkipHeaderRecord(true)
-                        .get()
-                        .parse(reader)
-        ) {
-
-            for (CSVRecord record : parser) {
-
-                int id = Integer.parseInt(record.get("id"));
-                String name = record.get("name");
-                String category = record.get("category");
-                double price = Double.parseDouble(record.get("price"));
-                int quantity = Integer.parseInt(record.get("quantity"));
-
-                Product prc = new Product(id, name, category, price, quantity);
-
-                prdArray.add(prc);
-            }
-
-            if (!prdArray.isEmpty()) {
-                return prdArray;
-            }
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
         try {
-            prdArray = productDao.ShowAllProducts();
+            initializeProductFile();
 
-            if (prdArray != null && !prdArray.isEmpty()) {
+            try (
+                    Reader reader = new FileReader(PRODUCT_FILE.toFile());
+                    CSVParser parser = CSVFormat.DEFAULT.builder()
+                            .setHeader()
+                            .setSkipHeaderRecord(true)
+                            .get()
+                            .parse(reader)
+            ) {
+
+                for (CSVRecord record : parser) {
+
+                    int id = Integer.parseInt(record.get("id"));
+                    String name = record.get("name");
+                    String category = record.get("category");
+                    double price = Double.parseDouble(record.get("price"));
+                    int quantity = Integer.parseInt(record.get("quantity"));
+
+                    Product prc = new Product(id, name, category, price, quantity);
+
+                    prdArray.add(prc);
+                }
+
                 return prdArray;
             }
 
-        } catch (SQLException e) {
-            throw new RuntimeException("خطا در دریافت محصولات از دیتابیس", e);
+        } catch (IOException | IllegalArgumentException e) {
+
+            try {
+                prdArray = productDao.ShowAllProducts();
+
+                if (prdArray != null) {
+                    return prdArray;
+                }
+
+            } catch (SQLException ex) {
+                throw new RuntimeException("خطا در دریافت محصولات از دیتابیس", ex);
+            }
         }
 
         throw new ProductNotFoundException("هنوز کالایی ثبت نشده است.");
     }
-
 
     @Override
 
