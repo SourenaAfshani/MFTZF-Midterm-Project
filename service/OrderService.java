@@ -222,55 +222,52 @@ public class OrderService implements OrderServiceImpl{
 
     @Override
     public List<Order> ShowCustomerOrder(int CustomerId) {
-        try{
+        try {
             initializeOrderFile();
-        try(Reader reader=new FileReader(ORDER_FILE.toFile());
-            CSVParser parser=CSVFormat.DEFAULT.builder()
-                    .setHeader()
-                    .setSkipHeaderRecord(true)
-                    .get()
-                    .parse(reader)){
-            CSVRecord[] records = parser.getRecords().toArray(new CSVRecord[0]);
-            int count=0;
-            for (int i = 0; i < records.length; i++) {
-                int customerId = Integer.parseInt(records[i].get("customerId"));
 
-                if (customerId == CustomerId) {
-                    count++;
+            try (Reader reader = new FileReader(ORDER_FILE.toFile());
+                 CSVParser parser = CSVFormat.DEFAULT.builder()
+                         .setHeader()
+                         .setSkipHeaderRecord(true)
+                         .get()
+                         .parse(reader)) {
+
+                List<Order> orders = new ArrayList<>();
+
+                for (CSVRecord record : parser) {
+                    int customerId = Integer.parseInt(record.get("customerId"));
+
+                    if (customerId == CustomerId) {
+                        int id = Integer.parseInt(record.get("id"));
+                        double totalPrice = Double.parseDouble(record.get("totalPrice"));
+                        String Status = record.get("status");
+
+                        orders.add(new Order(id, customerId, totalPrice, Status));
+                    }
                 }
-            }
-            if(count==0){
-                throw new CustomerNotFoundException("این مشتری در سامانه یافت نشد");
-            }
-            List<Order> orders=new ArrayList<>();
-            int index = 0;
-            for(int i=0;i<records.length;i++){
-                CSVRecord record=records[i];
-                int customerId=Integer.parseInt(record.get("customerId"));
-                if(customerId==CustomerId){
-                    int id=Integer.parseInt(record.get("id"));
-                    double totalPrice=Double.parseDouble(record.get("totalPrice"));
-                    String Status=record.get("status");
-                    orders.add(index, new Order(id, customerId, totalPrice, Status));
-                    index++;
 
+                if (orders.isEmpty()) {
+                    throw new CustomerNotFoundException("این مشتری هیچ سفارشی در سامانه ندارد");
                 }
-            }
-            return orders;
 
-        }
-        }catch(IOException e){
-            try{
-                return orderDao.showCustomerOrders(CustomerId);
+                return orders;
             }
-            catch(SQLException s){
-                System.out.println("خطا در اتصال به دیتابیس"+e);
 
+        } catch (IOException | IllegalArgumentException e) {
+            try {
+                List<Order> orders = orderDao.showCustomerOrders(CustomerId);
+
+                if (orders != null && !orders.isEmpty()) {
+                    return orders;
+                }
+
+            } catch (SQLException s) {
+                throw new RuntimeException("خطا در دریافت سفارش‌های مشتری از دیتابیس", s);
             }
         }
 
+        throw new CustomerNotFoundException("این مشتری هیچ سفارشی در سامانه ندارد");
     }
-
     @Override
     public void CancelOrder(int OrderId) {
         CSVRecord[] records;
