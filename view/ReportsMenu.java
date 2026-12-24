@@ -1,5 +1,9 @@
 package view;
 
+import config.DatabaseConnection;
+import dao.OrderDao;
+import dao.OrderItemDao;
+import dao.ProductDao;
 import model.Product;
 import service.CustomerService;
 import service.OrderService;
@@ -10,8 +14,12 @@ import java.util.Scanner;
 public class ReportsMenu {
     Scanner input= new Scanner(System.in);
     CustomerService cs=new CustomerService();
-    private ProductService ps;
-    OrderService os=new OrderService(cs,ps);
+    DatabaseConnection db=new DatabaseConnection();
+    private final ProductDao pd=new ProductDao(db);
+    private final ProductService ps=new ProductService(pd);
+    private final OrderDao od=new OrderDao(db);
+    private final OrderItemDao oid=new OrderItemDao(db);
+    OrderService os=new OrderService(cs,ps,od,oid);
     public void run(){
         ReportMenu:
         while (true){

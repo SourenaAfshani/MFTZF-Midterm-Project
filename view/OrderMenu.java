@@ -1,18 +1,27 @@
 package view;
 
+import config.DatabaseConnection;
+import dao.OrderDao;
+import dao.OrderItemDao;
+import dao.ProductDao;
 import model.Order;
 import model.OrderItem;
 import service.CustomerService;
 import service.OrderService;
 import service.ProductService;
 
+import java.util.List;
 import java.util.Scanner;
 
 public class OrderMenu {
     Scanner input= new Scanner(System.in);
     CustomerService cs=new CustomerService();
-    private ProductService ps;
-    OrderService os=new OrderService(cs,ps);
+    DatabaseConnection db=new DatabaseConnection();
+    private final ProductDao pd=new ProductDao(db);
+    private final ProductService ps=new ProductService(pd);
+    private final OrderDao od=new OrderDao(db);
+    private final OrderItemDao oid=new OrderItemDao(db);
+    OrderService os=new OrderService(cs,ps,od,oid);
     public void run(){
         OrderMenu:
         while (true){
@@ -87,9 +96,9 @@ public class OrderMenu {
     private void ShowCustomerOrders(){
         System.out.println("آیدی مشتری مورد نظر را وارد کنید");
         int OrderSearchCustomerId=input.nextInt();
-        Order[] customerorder=os.ShowCustomerOrder(OrderSearchCustomerId);
-        for(int i=0;i<customerorder.length;i++){
-            Order csorder=customerorder[i];
+        List<Order> customerorder=os.ShowCustomerOrder(OrderSearchCustomerId);
+        for(int i=0;i<customerorder.size();i++){
+            Order csorder=customerorder.get(i);
             System.out.println(csorder.getId()+"     "+
                     csorder.getStatus()+"     "+
                     csorder.getTotalPrice());
