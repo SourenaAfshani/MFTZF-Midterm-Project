@@ -99,49 +99,49 @@ public class ProductService implements ProductServiceImpl{
 
     @Override
 
-    public Product FindProductById(int id) throws  ProductNotFoundException {
+    public Product FindProductById(int id) throws ProductNotFoundException {
 
-        try (
-                Reader reader = new FileReader("MFTZF-Midterm-Project/data/products.csv");
-                CSVParser parser = CSVFormat.DEFAULT.builder()
-                        .setHeader()
-                        .setSkipHeaderRecord(true)
-                        .get()
-                        .parse(reader)
-        ) {
-
-            for (CSVRecord record : parser) {
-
-                int ID = Integer.parseInt(record.get("id"));
-
-                if (ID == id) {
-
-                    String name = record.get("name");
-                    String category = record.get("category");
-                    double price = Double.parseDouble(record.get("price"));
-                    int quantity = Integer.parseInt(record.get("quantity"));
-
-                    return new Product(id, name, category, price, quantity);
-                }
-            }
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        Product product=null;
         try {
-            product = productDao.FindProductById(id);
-        }catch (SQLException s){
-            s.printStackTrace();
+            initializeProductFile();
+
+            try (
+                    Reader reader = new FileReader(PRODUCT_FILE.toFile());
+                    CSVParser parser = CSVFormat.DEFAULT.builder()
+                            .setHeader()
+                            .setSkipHeaderRecord(true)
+                            .get()
+                            .parse(reader)
+            ) {
+
+                for (CSVRecord record : parser) {
+
+                    int ID = Integer.parseInt(record.get("id"));
+
+                    if (ID == id) {
+
+                        String name = record.get("name");
+                        String category = record.get("category");
+                        double price = Double.parseDouble(record.get("price"));
+                        int quantity = Integer.parseInt(record.get("quantity"));
+
+                        return new Product(id, name, category, price, quantity);
+                    }
+                }
+
+                throw new ProductNotFoundException("هیچ کالایی با این آیدی پیدا نشد");
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            try {
+                Product product = productDao.FindProductById(id);
+                if (product != null) {
+                    return product;
+                }
+            } catch (SQLException s) {
+                throw new RuntimeException("خطا در دریافت محصول از دیتابیس", s);
+            }
         }
 
-        if (product != null) {
-            return product;
-        }
-
-        throw new ProductNotFoundException(
-                "هیچ کالایی با این آیدی پیدا نشد"
-        );
+        throw new ProductNotFoundException("هیچ کالایی با این آیدی پیدا نشد");
     }
 
 
@@ -188,45 +188,56 @@ public class ProductService implements ProductServiceImpl{
         int index=0;
         FindProductById(pr.getId());
 
-        try (
-                Reader reader = new FileReader("MFTZF-Midterm-Project/data/products.csv");
-                CSVParser parser = CSVFormat.DEFAULT.builder()
-                        .setHeader()
-                        .setSkipHeaderRecord(true)
-                        .get()
-                        .parse(reader);
+        try {
+            initializeProductFile();
 
-        ){
-            records = parser.getRecords().toArray(new CSVRecord[0]);
-            records2 =new CSVRecord[records.length] ;
-            for(int i=0;i<records.length;i++){
-                CSVRecord record = records[i];
-                int id=Integer.parseInt(record.get("id"));
-                if(id!=pr.getId()){
-                    records2[index]=record;
-                    index++;
+            try (
+                    Reader reader = new FileReader(PRODUCT_FILE.toFile());
+                    CSVParser parser = CSVFormat.DEFAULT.builder()
+                            .setHeader()
+                            .setSkipHeaderRecord(true)
+                            .get()
+                            .parse(reader);
 
+            ) {
+                records = parser.getRecords().toArray(new CSVRecord[0]);
+                records2 = new CSVRecord[records.length];
+                for (int i = 0; i < records.length; i++) {
+                    CSVRecord record = records[i];
+                    int id = Integer.parseInt(record.get("id"));
+                    if (id != pr.getId()) {
+                        records2[index] = record;
+                        index++;
+
+                    }
                 }
-            }
 
-        }catch(Exception e){
+            }
+        }catch(IOException e){
             throw new RuntimeException("خطا در خواندن",e);
 
         }
-        try(FileWriter writer=new FileWriter("MFTZF-Midterm-Project/data/products.csv");
-            CSVPrinter printer=new CSVPrinter(writer,CSVFormat.DEFAULT)){
-            printer.printRecord("id","name","category","price","quantity");
-            for(int j=0;j<index;j++){
-                CSVRecord record2=records2[j];
-                printer.printRecord(
-                        record2.get("id"),record2.get("name"),record2.get("category"),
-                        record2.get("price"),record2.get("quantity")
-                );
+        try {
+            initializeProductFile();
+            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile());
+                 CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)) {
+                printer.printRecord("id", "name", "category", "price", "quantity");
+                for (int j = 0; j < index; j++) {
+                    CSVRecord record2 = records2[j];
+                    printer.printRecord(
+                            record2.get("id"), record2.get("name"), record2.get("category"),
+                            record2.get("price"), record2.get("quantity")
+                    );
+                }
             }
-        }catch(Exception e){
+        }catch(IOException e){
             throw new RuntimeException("خطا در ذخیره فایل", e);
         }
-
+        try {
+            productDao.removeProduct(pr.getId());
+        }catch(SQLException e){
+            e.printStackTrace();
+        }
     }
 
     @Override
@@ -235,23 +246,26 @@ public class ProductService implements ProductServiceImpl{
         FindProductById(pr.getId());
 
         CSVRecord[] records;
+        try {
+            initializeProductFile();
 
-        try (
-                Reader reader = new FileReader("MFTZF-Midterm-Project/data/products.csv");
-                CSVParser parser = CSVFormat.DEFAULT.builder()
-                        .setHeader()
-                        .setSkipHeaderRecord(true)
-                        .get()
-                        .parse(reader)
-        ) {
-            records = parser.getRecords().toArray(new CSVRecord[0]);
+            try (
+                    Reader reader = new FileReader(PRODUCT_FILE.toFile());
+                    CSVParser parser = CSVFormat.DEFAULT.builder()
+                            .setHeader()
+                            .setSkipHeaderRecord(true)
+                            .get()
+                            .parse(reader)
+            ) {
+                records = parser.getRecords().toArray(new CSVRecord[0]);
 
-        } catch (IOException e) {
+            }
+        }catch (IOException e) {
             throw new RuntimeException("خطا در خواندن فایل", e);
         }
 
         try (
-                FileWriter writer = new FileWriter("MFTZF-Midterm-Project/data/products.csv");
+                FileWriter writer = new FileWriter(PRODUCT_FILE.toFile());
                 CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)
         ) {
             printer.printRecord("id", "name", "category", "price", "quantity");
@@ -297,6 +311,11 @@ public class ProductService implements ProductServiceImpl{
                 newQuantity
         );
         editProduct(newProduct);
+        try {
+            productDao.editProduct(newProduct);
+        }catch(SQLException e){
+            e.printStackTrace();
+        }
     }
     public Product[] ShowLowStockProducts(){
         List<Product> products=ShowAllProducts();
