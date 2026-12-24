@@ -41,7 +41,7 @@ public class ProductService implements ProductServiceImpl{
         if (Files.notExists(PRODUCT_FILE)) {
             Files.createFile(PRODUCT_FILE);
 
-            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile())) {
+            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile(),true)) {
 
                 writer.write("id,name,category,price,quantity\n");
             }
@@ -219,7 +219,7 @@ public class ProductService implements ProductServiceImpl{
         }
         try {
             initializeProductFile();
-            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile());
+            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile(),true);
                  CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)) {
                 printer.printRecord("id", "name", "category", "price", "quantity");
                 for (int j = 0; j < index; j++) {
@@ -265,7 +265,7 @@ public class ProductService implements ProductServiceImpl{
         }
 
         try (
-                FileWriter writer = new FileWriter(PRODUCT_FILE.toFile());
+                FileWriter writer = new FileWriter(PRODUCT_FILE.toFile(),true);
                 CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)
         ) {
             printer.printRecord("id", "name", "category", "price", "quantity");
