@@ -19,7 +19,7 @@ public class ReportsMenu {
     private final ProductService ps=new ProductService(pd);
     private final OrderDao od=new OrderDao(db);
     private final OrderItemDao oid=new OrderItemDao(db);
-    OrderService os=new OrderService(cs,ps,od,oid);
+    OrderService os=new OrderService(cs,ps,od,oid,pd);
     public void run(){
         ReportMenu:
         while (true){
