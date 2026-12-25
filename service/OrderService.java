@@ -275,34 +275,47 @@ public class OrderService implements OrderServiceImpl{
     public void CancelOrder(int OrderId) {
         CSVRecord[] records;
         String currentStatus = null;
+
         try {
             initializeOrderFile();
 
-            try (Reader reader = new FileReader(ORDER_FILE.toFile());
-                 CSVParser parser = CSVFormat.DEFAULT.builder()
-                         .setHeader()
-                         .setSkipHeaderRecord(true)
-                         .get()
-                         .parse(reader)
+            try (
+                    Reader reader = new FileReader(ORDER_FILE.toFile());
+                    CSVParser parser = CSVFormat.DEFAULT.builder()
+                            .setHeader()
+                            .setSkipHeaderRecord(true)
+                            .get()
+                            .parse(reader)
             ) {
                 records = parser.getRecords().toArray(new CSVRecord[0]);
+
                 for (int i = 0; i < records.length; i++) {
                     CSVRecord record = records[i];
                     int id = Integer.parseInt(record.get("id"));
+
                     if (id == OrderId) {
                         currentStatus = record.get("status");
                         break;
                     }
                 }
-
             }
-        }catch (IOException e) {
+
+        } catch (IOException e) {
             throw new RuntimeException("خطا در خواندن فایل سفارش‌ها", e);
         }
 
         if (currentStatus == null) {
             throw new OrderNotFoundException("همچین سفارشی با این آیدی موجود نیست");
         }
+
+        if (currentStatus.equals("Canceled")) {
+            throw new IllegalStateException("این سفارش قبلاً لغو شده است");
+        }
+
+        if (currentStatus.equals("Completed")) {
+            throw new IllegalStateException("سفارش تکمیل‌شده قابل لغو نیست");
+        }
+
         try (
                 Writer writer = new FileWriter(ORDER_FILE.toFile());
                 CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)
@@ -313,38 +326,49 @@ public class OrderService implements OrderServiceImpl{
                 CSVRecord record = records[i];
                 int id = Integer.parseInt(record.get("id"));
                 String status = record.get("status");
+
                 if (id == OrderId) {
                     status = "Canceled";
                 }
-                printer.printRecord(record.get("id"), record.get("customerId")
-                        , record.get("totalPrice"),
-                        status);
-            }
-            try {
-                orderDao.cancelOrder(OrderId);
-            }
-            catch (SQLException s){
-                System.out.println("خطا در اتصال به دیتابیس");
+
+                printer.printRecord(
+                        record.get("id"),
+                        record.get("customerId"),
+                        record.get("totalPrice"),
+                        status
+                );
             }
 
         } catch (IOException e) {
             throw new RuntimeException("خطا در ذخیره سفارش‌ها", e);
         }
+
+        try {
+            orderDao.cancelOrder(OrderId);
+        } catch (SQLException s) {
+            System.out.println("خطا در اتصال به دیتابیس");
+        }
+
         RestoreStock(OrderId);
     }
     @Override
     public void CompleteOrder(int OrderId) {
+        CSVRecord[] records;
+        boolean OrderFound = false;
+        String currentStatus = null;
+
         try {
             initializeOrderFile();
-            try (Reader reader = new FileReader(ORDER_FILE.toFile());
-                 CSVParser parser = CSVFormat.DEFAULT.builder()
-                         .setHeader()
-                         .setSkipHeaderRecord(true)
-                         .get().parse(reader)) {
 
-                CSVRecord[] records = parser.getRecords().toArray(new CSVRecord[0]);
-
-                boolean OrderFound = false;
+            try (
+                    Reader reader = new FileReader(ORDER_FILE.toFile());
+                    CSVParser parser = CSVFormat.DEFAULT.builder()
+                            .setHeader()
+                            .setSkipHeaderRecord(true)
+                            .get()
+                            .parse(reader)
+            ) {
+                records = parser.getRecords().toArray(new CSVRecord[0]);
 
                 for (int i = 0; i < records.length; i++) {
                     CSVRecord record = records[i];
@@ -352,50 +376,58 @@ public class OrderService implements OrderServiceImpl{
 
                     if (id == OrderId) {
                         OrderFound = true;
-                        String status = record.get("status");
-                        if (status.equals("Canceled")) {
-                            throw new IllegalArgumentException("سفارش کنسل‌شده را نمی‌توان تکمیل کرد");
-                        }
-
-                        if (status.equals("Completed")) {
-                            throw new IllegalArgumentException("این سفارش قبلاً تکمیل شده است.");
-                        }
+                        currentStatus = record.get("status");
+                        break;
                     }
                 }
-
-                if (OrderFound == false) {
-                    throw new OrderNotFoundException("همچین سفارشی با این آیدی موجود نیست");
-                }
-
-                try (Writer writer = new FileWriter(ORDER_FILE.toFile());
-                     CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)) {
-
-                    printer.printRecord("id", "customerId", "totalPrice", "status");
-
-                    for (int i = 0; i < records.length; i++) {
-                        CSVRecord record2 = records[i];
-                        String status = record2.get("status");
-                        int id = Integer.parseInt(record2.get("id"));
-                        if (id == OrderId) {
-                            status = "Completed";
-                        }
-                        printer.printRecord(
-                                record2.get("id"),
-                                record2.get("customerId"),
-                                record2.get("totalPrice"),
-                                status
-                        );
-                    }
-                }
-
             }
-        }catch (IOException e) {
+
+        } catch (IOException e) {
             throw new RuntimeException("خطا در خواندن فایل", e);
         }
+
+        if (!OrderFound) {
+            throw new OrderNotFoundException("همچین سفارشی با این آیدی موجود نیست");
+        }
+
+        if (currentStatus.equals("Canceled")) {
+            throw new IllegalArgumentException("سفارش کنسل‌شده را نمی‌توان تکمیل کرد");
+        }
+
+        if (currentStatus.equals("Completed")) {
+            throw new IllegalArgumentException("این سفارش قبلاً تکمیل شده است");
+        }
+
+        try (
+                Writer writer = new FileWriter(ORDER_FILE.toFile());
+                CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)
+        ) {
+            printer.printRecord("id", "customerId", "totalPrice", "status");
+
+            for (int i = 0; i < records.length; i++) {
+                CSVRecord record = records[i];
+                String status = record.get("status");
+                int id = Integer.parseInt(record.get("id"));
+
+                if (id == OrderId) {
+                    status = "Completed";
+                }
+
+                printer.printRecord(
+                        record.get("id"),
+                        record.get("customerId"),
+                        record.get("totalPrice"),
+                        status
+                );
+            }
+
+        } catch (IOException e) {
+            throw new RuntimeException("خطا در ذخیره سفارش‌ها", e);
+        }
+
         try {
             orderDao.completeOrder(OrderId);
-        }
-        catch(SQLException s){
+        } catch (SQLException s) {
             System.out.println("خطا در اتصال به دیتابیس");
         }
     }
