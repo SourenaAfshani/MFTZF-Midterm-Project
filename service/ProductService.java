@@ -219,7 +219,7 @@ public class ProductService implements ProductServiceImpl{
         }
         try {
             initializeProductFile();
-            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile(),true);
+            try (FileWriter writer = new FileWriter(PRODUCT_FILE.toFile());
                  CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)) {
                 printer.printRecord("id", "name", "category", "price", "quantity");
                 for (int j = 0; j < index; j++) {
@@ -265,7 +265,7 @@ public class ProductService implements ProductServiceImpl{
         }
 
         try (
-                FileWriter writer = new FileWriter(PRODUCT_FILE.toFile(),true);
+                FileWriter writer = new FileWriter(PRODUCT_FILE.toFile());
                 CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT)
         ) {
             printer.printRecord("id", "name", "category", "price", "quantity");
@@ -288,8 +288,8 @@ public class ProductService implements ProductServiceImpl{
 
                 printer.printRecord(id, name, category, price, quantity);
             }
-
-        } catch (IOException e) {
+            productDao.editProduct(pr);
+        } catch (IOException |SQLException e) {
             throw new RuntimeException("خطا در ذخیره فایل", e);
         }
     }
@@ -311,11 +311,6 @@ public class ProductService implements ProductServiceImpl{
                 newQuantity
         );
         editProduct(newProduct);
-        try {
-            productDao.editProduct(newProduct);
-        }catch(SQLException e){
-            e.printStackTrace();
-        }
     }
     public Product[] ShowLowStockProducts(){
         List<Product> products=ShowAllProducts();
