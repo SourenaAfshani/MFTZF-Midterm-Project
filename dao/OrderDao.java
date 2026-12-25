@@ -54,7 +54,7 @@ public class OrderDao {
         try(PreparedStatement ps=connection.prepareStatement(Query)){
             ps.setInt(1,csId);
             try(ResultSet rs=ps.executeQuery()){
-                while(!rs.next()){
+                while(rs.next()){
                     orders.add(mapRow(rs));
                 }
 
@@ -69,4 +69,22 @@ public class OrderDao {
                 rs.getDouble("totalprice"),
                 rs.getString("Status"));
     }
+
+    public void completeOrder(int orderId) throws SQLException {
+        String Query="update orders set status='Completed' where id=?";
+        Connection connection=database.getConnection();
+        try(PreparedStatement ps=connection.prepareStatement(Query)){
+            ps.setInt(1,orderId);
+            ps.executeUpdate();
+        }
+    }
+    public void cancelOrder(int orderId) throws SQLException {
+        String Query="update orders set status='Canceled' where id=?";
+        Connection connection=database.getConnection();
+        try(PreparedStatement ps=connection.prepareStatement(Query)){
+            ps.setInt(1,orderId);
+            ps.executeUpdate();
+        }
+    }
+
 }
