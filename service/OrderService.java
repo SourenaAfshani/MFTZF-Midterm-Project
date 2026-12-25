@@ -28,12 +28,14 @@ public class OrderService implements OrderServiceImpl{
     ProductService ps;
     private final OrderDao orderDao;
     private final OrderItemDao orderItemDao;
+    private final ProductDao productDao;
 
-    public OrderService(CustomerService cs, ProductService ps,OrderDao orderDao, OrderItemDao orderItemDao) {
+    public OrderService(CustomerService cs, ProductService ps, OrderDao orderDao, OrderItemDao orderItemDao, ProductDao productDao) {
         this.cs = cs;
         this.ps = ps;
         this.orderDao = orderDao;
         this.orderItemDao = orderItemDao;
+        this.productDao = productDao;
     }
     private static final Path DATA_DIR = Paths.get("data");
 
@@ -164,14 +166,15 @@ public class OrderService implements OrderServiceImpl{
                 double TotalPrice = or.getTotalPrice();
                 String Status = or.getStatus();
                 printer.printRecord(Id, CID, TotalPrice, Status);
+                try {
+                    orderDao.addOrder(or);
+                }catch(SQLException e){
+                    System.out.println("خطا در اتصال به دیتابیس"+e);
+                }
+
             }
         }catch(IOException e){
             throw new RuntimeException("خطا در ثبت سفارش",e);
-        }
-        try {
-            orderDao.addOrder(or);
-        }catch(SQLException e){
-            System.out.println("خطا در اتصال به دیتابیس"+e);
         }
 
     }
@@ -181,7 +184,7 @@ public class OrderService implements OrderServiceImpl{
         try {
             initializeOrderFile();
 
-            try (Reader reader = new FileReader(ORDERITEM_FILE.toFile());
+            try (Reader reader = new FileReader(ORDER_FILE.toFile());
                  CSVParser parser = CSVFormat.DEFAULT.builder()
                          .setHeader()
                          .setSkipHeaderRecord(true)
@@ -317,6 +320,12 @@ public class OrderService implements OrderServiceImpl{
                         , record.get("totalPrice"),
                         status);
             }
+            try {
+                orderDao.cancelOrder(OrderId);
+            }
+            catch (SQLException s){
+                System.out.println("خطا در اتصال به دیتابیس");
+            }
 
         } catch (IOException e) {
             throw new RuntimeException("خطا در ذخیره سفارش‌ها", e);
@@ -382,6 +391,12 @@ public class OrderService implements OrderServiceImpl{
             }
         }catch (IOException e) {
             throw new RuntimeException("خطا در خواندن فایل", e);
+        }
+        try {
+            orderDao.completeOrder(OrderId);
+        }
+        catch(SQLException s){
+            System.out.println("خطا در اتصال به دیتابیس");
         }
     }
     public Order[] ShowAllOrders(){
