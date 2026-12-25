@@ -48,7 +48,7 @@ public class ProductDao {
         Connection connection=database.getConnection();
         try(Statement st=connection.prepareStatement(Query);
             ResultSet rs=st.executeQuery(Query)){
-            while(!rs.next()){
+            while(rs.next()){
                 products.add(mapRow(rs));
             }
 
