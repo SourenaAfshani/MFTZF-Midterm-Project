@@ -23,6 +23,7 @@ public class OrderItemDao {
                 ps.setInt(2,items[i].getProductId());
                 ps.setDouble(3,items[i].getUnitPrice());
                 ps.setInt(4,items[i].getQuantity());
+                ps.executeUpdate();
 
             }
         }
