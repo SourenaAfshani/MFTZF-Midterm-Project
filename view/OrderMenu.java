@@ -1,6 +1,7 @@
 package view;
 
 import config.DatabaseConnection;
+import dao.CustomerDao;
 import dao.OrderDao;
 import dao.OrderItemDao;
 import dao.ProductDao;
@@ -15,8 +16,9 @@ import java.util.Scanner;
 
 public class OrderMenu {
     Scanner input= new Scanner(System.in);
-    CustomerService cs=new CustomerService();
     DatabaseConnection db=new DatabaseConnection();
+    CustomerDao customerDao=new CustomerDao(db);
+    CustomerService cs=new CustomerService(customerDao);
     private final ProductDao pd=new ProductDao(db);
     private final ProductService ps=new ProductService(pd);
     private final OrderDao od=new OrderDao(db);

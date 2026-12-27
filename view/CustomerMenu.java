@@ -1,5 +1,7 @@
 package view;
 
+import config.DatabaseConnection;
+import dao.CustomerDao;
 import exception.CustomerNotFoundException;
 import exception.DuplicateIdException;
 import model.Customer;
@@ -9,7 +11,9 @@ import java.util.Scanner;
 
 public class CustomerMenu {
     Scanner input= new Scanner(System.in);
-    CustomerService cs=new CustomerService();
+    DatabaseConnection databaseConnection=new DatabaseConnection();
+    CustomerDao customerDao=new CustomerDao(databaseConnection);
+    CustomerService cs=new CustomerService(customerDao);
     public void run(){
         customerMenu:
        while (true){
