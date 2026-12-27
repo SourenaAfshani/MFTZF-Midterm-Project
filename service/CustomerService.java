@@ -1,5 +1,6 @@
 package service;
 
+import dao.CustomerDao;
 import dao.ProductDao;
 import exception.CustomerNotFoundException;
 import exception.DuplicateIdException;
@@ -15,12 +16,15 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class CustomerService implements CustomerServiceImpl{
-    private final ProductDao productDao;
+    private CustomerDao customerdao;
 
-    public CustomerService(ProductDao productDao) {
-        this.productDao = productDao;
+    public CustomerService(CustomerDao customerdao) {
+        this.customerdao=customerdao;
     }
     private static final Path DATA_DIR = Paths.get("data");
 
@@ -40,7 +44,8 @@ public class CustomerService implements CustomerServiceImpl{
         }
     }
     @Override
-    public Customer[] ShowAllCustomers() {
+    public List<Customer> ShowAllCustomers() {
+        List<Customer> customers=new ArrayList<>();
         try {
             initializeCustomerFile();
         try (
@@ -52,26 +57,29 @@ public class CustomerService implements CustomerServiceImpl{
                             .get()
                             .parse(reader)
             ) {
-                CSVRecord[] records = parser.getRecords().toArray(new CSVRecord[0]);
-                Customer[] cusArray = new Customer[records.length];
-                int index = 0;
+                CSVRecord[] records = parser.getRecords().toArray(new CSVRecord[0]);Customer[] cusArray = new Customer[records.length];
                 for (int i = 0; i < records.length; i++) {
                     CSVRecord record = records[i];
                     int id = Integer.parseInt(record.get("id"));
                     String name = record.get("name");
                     String phone = record.get("phone");
                     Customer cr = new Customer(id, name, phone);
-                    cusArray[index] = cr;
-                    index++;
-
+                    customers.add(cr);
                 }
-                return cusArray;
+                return customers;
 
             }
-        }catch (IOException e) {
-            e.printStackTrace();
-            return null;
+        }catch (IOException | IllegalArgumentException e) {
+            try{
+                customers=customerdao.showAllCustomers();
+                if(customers !=null){
+                    return customers;
+                }
+            }catch (SQLException ex){
+                System.out.println("خطا در خواندن دیتابیس");
+            }
         }
+        throw new CustomerNotFoundException("هیج مشتری ای پیدا نشد");
     }
 
     @Override
@@ -105,10 +113,18 @@ public class CustomerService implements CustomerServiceImpl{
                 return cr;
 
             }
-        }catch (IOException e) {
-            e.printStackTrace();
-            return null;
+        }catch (IOException | IllegalArgumentException e) {
+            try{
+                Customer customer=customerdao.findCustomerById(id);
+                if(customer != null){
+                    return customer;
+                }
+
+            }catch(SQLException ex){
+                System.out.println("خطا در اتصال به دیتابیس");
+            }
         }
+        throw new CustomerNotFoundException("مشتری با این آیدی یافت نشد");
     }
 
     @Override
@@ -127,10 +143,11 @@ public class CustomerService implements CustomerServiceImpl{
                 } catch (ProductNotFoundException e) {
                 }
                 printer.printRecord(id, name, phone);
-
+                Customer customer=new Customer(id,name,phone);
+                customerdao.addCustomer(customer);
             }
-        }catch(IOException e){
-            System.out.println("خطا در خواندن و نوشتن در فایل");
+        }catch(IOException | SQLException e){
+            System.out.println("خطا در نوشتن در فایل و دیتابیس");
 
         }
 
@@ -192,10 +209,13 @@ public class CustomerService implements CustomerServiceImpl{
                             record2.get("phone")
                     );
                 }
+                customerdao.removeCustomer(cr);
             }
 
         } catch (IOException e) {
             throw new RuntimeException("خطا در ذخیره فایل", e);
+        }catch(SQLException sq){
+            throw new RuntimeException("خطا در ذخیره در دیتابیس", sq);
         }
     }
     @Override
@@ -246,10 +266,12 @@ public class CustomerService implements CustomerServiceImpl{
 
                     printer.printRecord(forid, name, phone);
                 }
-
+              customerdao.editCustomer(cr);
             }
         } catch (IOException e) {
             throw new RuntimeException("خطا در ذخیره فایل", e);
+        }catch(SQLException sq){
+            throw new RuntimeException("خطا در ذخیره دیتابیس", sq);
         }
     }
 
